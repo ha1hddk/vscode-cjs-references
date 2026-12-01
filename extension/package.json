@@ -1,0 +1,21 @@
+{
+  "name": "cjs-refs",
+  "displayName": "CommonJS references",
+  "description": "Find All References for functions exported as module.exports = { name } in JavaScript.",
+  "publisher": "local",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "typescriptServerPlugins": [
+      {
+        "name": "cjs-refs-plugin",
+        "enableForWorkspaceTypeScriptVersions": true
+      }
+    ]
+  }
+}
