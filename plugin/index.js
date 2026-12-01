@@ -4,6 +4,9 @@
  * Language service của TypeScript không lần tham chiếu qua kiểu xuất này (từ chỗ khai báo chỉ ra chính tệp đó, từ chỗ
  * gọi ra rỗng), nhưng Go to Definition từ chỗ gọi vẫn đúng. Plugin dựa vào đó: tìm mọi chỗ có cùng tên trong project,
  * giữ chỗ nào mà Go to Definition dẫn về đúng chỗ khai báo.
+ *
+ * Với tệp JavaScript, danh sách chỉ giữ chỗ dùng: bỏ dòng khai báo (kể cả dòng `module.exports`) và bỏ tệp test.
+ * VS Code gửi cùng một yêu cầu cho Shift+F12 và cho F12 bấm ngay tại chỗ khai báo, nên cả hai đều ra chỗ dùng.
  */
 function init({ typescript: ts }) {
   function create(info) {
@@ -39,7 +42,8 @@ function init({ typescript: ts }) {
           if (!isWord(before) && !isWord(after)) {
             const defs = declarationsAt(file.fileName, index);
             if (defs.some((d) => targets.some((t) => sameSpan(d, t)))) {
-              found.push({ fileName: file.fileName, textSpan: { start: index, length: name.length }, isWriteAccess: false, isDefinition: false });
+              const isDefinition = targets.some((t) => t.fileName === file.fileName && t.textSpan.start === index);
+              found.push({ fileName: file.fileName, textSpan: { start: index, length: name.length }, isWriteAccess: false, isDefinition });
             }
           }
           index = text.indexOf(name, index + name.length);
@@ -47,12 +51,40 @@ function init({ typescript: ts }) {
       }
       return found;
     }
+    const TEST_FILE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?jsx?$/;
+    const isJavaScript = (fileName) => /\.(c|m)?jsx?$/.test(fileName);
+    // Tên nằm trong `module.exports = { ten }` hoặc `module.exports.ten = …` / `exports.ten = …`: chỗ xuất, không phải chỗ dùng.
+    function isExportEntry(r) {
+      const source = ls.getProgram().getSourceFile(r.fileName);
+      const token = source && ts.getTokenAtPosition(source, r.textSpan.start);
+      if (!token) return false;
+      const isModuleExports = (node) => node && node.getText(source).replace(/\s+/g, '') === 'module.exports';
+      const parent = token.parent;
+      if (parent && (ts.isShorthandPropertyAssignment(parent) || (ts.isPropertyAssignment(parent) && parent.name === token))) {
+        const objectLiteral = parent.parent;
+        const assignment = objectLiteral && objectLiteral.parent;
+        return !!(assignment && ts.isBinaryExpression(assignment) && assignment.right === objectLiteral && isModuleExports(assignment.left));
+      }
+      if (parent && ts.isPropertyAccessExpression(parent) && parent.name === token) {
+        const owner = parent.expression.getText(source).replace(/\s+/g, '');
+        const assignment = parent.parent;
+        return (owner === 'module.exports' || owner === 'exports') && ts.isBinaryExpression(assignment) && assignment.left === parent;
+      }
+      return false;
+    }
+    const isUsage = (r) => !r.isDefinition && !TEST_FILE.test(r.fileName) && !isExportEntry(r);
     function merge(base, extra) {
       const seen = new Set((base || []).map((r) => r.fileName + ':' + r.textSpan.start));
       return [...(base || []), ...extra.filter((r) => !seen.has(r.fileName + ':' + r.textSpan.start))];
     }
 
-    proxy.getReferencesAtPosition = (fileName, position) => merge(ls.getReferencesAtPosition(fileName, position), extraReferences(fileName, position));
+    proxy.getReferencesAtPosition = (fileName, position) => {
+      const all = merge(ls.getReferencesAtPosition(fileName, position), extraReferences(fileName, position));
+      if (!isJavaScript(fileName)) return all;
+      // getReferencesAtPosition không đánh dấu chỗ khai báo: so với Go to Definition để bỏ.
+      const targets = declarationsAt(fileName, position);
+      return all.filter((r) => isUsage(r) && !targets.some((t) => sameSpan(t, r)));
+    };
     proxy.findReferences = (fileName, position) => {
       const groups = ls.findReferences(fileName, position) || [];
       const extra = extraReferences(fileName, position);
@@ -64,6 +96,12 @@ function init({ typescript: ts }) {
       }
       groups[0].references = merge(groups[0].references, extra);
       return groups;
+    };
+    const findReferencesWithExtra = proxy.findReferences;
+    proxy.findReferences = (fileName, position) => {
+      const groups = findReferencesWithExtra(fileName, position);
+      if (!groups || !isJavaScript(fileName)) return groups;
+      return groups.map((group) => ({ ...group, references: group.references.filter(isUsage) })).filter((group) => group.references.length > 0);
     };
     return proxy;
   }

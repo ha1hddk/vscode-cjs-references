@@ -6,7 +6,12 @@ Language service của TypeScript (cái VS Code dùng cho JavaScript) không tì
 
 Extension này nạp một plugin tsserver bù riêng "Find All References" cho tệp JavaScript: tìm mọi chỗ có cùng tên trong
 project rồi giữ chỗ nào mà Go to Definition dẫn về đúng chỗ khai báo. Hàm trùng tên ở service khác không bị lẫn.
-Không vá đổi tên (F2). Không chạy với TypeScript Native Preview (TS 7 bản Go không nạp plugin JavaScript).
+Với tệp JavaScript, danh sách chỉ gồm chỗ dùng: bỏ dòng khai báo, dòng `module.exports` và tệp test (`tests/`,
+`__tests__/`, `*.test.js`, `*.spec.js`). Không vá đổi tên (F2).
+
+Phím tắt VS Code: F12 ở chỗ gọi nhảy tới định nghĩa; F12 ngay tại chỗ định nghĩa mở danh sách chỗ dùng
+(`editor.gotoLocation.alternativeDefinitionCommand`); Shift+F12 mở danh sách chỗ dùng dạng xem nhanh;
+Shift+Alt+F12 mở danh sách ở thanh bên. Không chạy với TypeScript Native Preview (TS 7 bản Go không nạp plugin JavaScript).
 
 ## Cài
 
