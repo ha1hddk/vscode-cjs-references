@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Cài extension "CommonJS references" vào VS Code.
 #   Từ máy đã clone repo:   ./install.sh
-#   Máy mới, chưa clone:    curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/install.sh | bash
+#   Máy mới, chưa clone:    curl -fsSL https://raw.githubusercontent.com/ha1hddk/vscode-cjs-references/main/install.sh | bash
 set -euo pipefail
-REPO_TARBALL="${CJS_REFS_TARBALL:-}"
+REPO_TARBALL="${CJS_REFS_TARBALL:-https://github.com/ha1hddk/vscode-cjs-references/archive/refs/heads/main.tar.gz}"
 CODE_BIN="${CODE_BIN:-code}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"

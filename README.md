@@ -10,11 +10,13 @@ Không vá đổi tên (F2). Không chạy với TypeScript Native Preview (TS 7
 
 ## Cài
 
+Máy mới (không cần clone):
+
 ```bash
-./install.sh            # trong repo đã clone
+curl -fsSL https://raw.githubusercontent.com/ha1hddk/vscode-cjs-references/main/install.sh | bash
 ```
 
-Máy mới, chưa clone: xem dòng `curl … | bash` ở đầu `install.sh`. Cài xong chạy "TypeScript: Restart TS Server".
+Trong repo đã clone: `./install.sh`. Cài xong chạy "TypeScript: Restart TS Server" trong VS Code.
 
 ## Cấu trúc
 
